@@ -1,0 +1,30 @@
+name: Publish DAFTRY 6.4 signed APK
+on:
+  push:
+    branches: [publish-v64]
+    paths: ['.github/workflows/publish-v64.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify signed build artifact bytes and prepare release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cat .release-staging/v6.4/part-* > dist/DAFTRY_V6.4.apk
+          echo '92028a7181b72800054d2d19eb028f4a6f869639737981bb851bc71518a98174  dist/DAFTRY_V6.4.apk' | sha256sum -c -
+          unzip -tq dist/DAFTRY_V6.4.apk
+          cp dist/DAFTRY_V6.4.apk dist/daftry.apk
+      - name: Publish signed APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create v6.4 dist/DAFTRY_V6.4.apk dist/daftry.apk --repo troyhero101-star/Daftry-Updates --target main --title 'DAFTRY v6.4' --notes 'Period archive folders, automatic report dates and offline saving with synchronization. Build: Daftry Actions run 53008266367.' --latest
+          gh release view v6.4 --repo troyhero101-star/Daftry-Updates --json assets,isDraft --jq '.assets[] | [.name,.size] | @tsv'
