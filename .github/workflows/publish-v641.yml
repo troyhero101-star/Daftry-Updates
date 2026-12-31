@@ -1,0 +1,30 @@
+name: Publish DAFTRY 6.4.1 signed APK
+on:
+  push:
+    branches: [publish-v641]
+    paths: ['.github/workflows/publish-v641.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify signed build artifact and prepare APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          cat .release-staging/v6.4.1/part-* > dist/DAFTRY_V6.4.1.apk
+          echo '6904fc1f2e9697b954d9ca270e506bb451f41067235ec78c4f42bc0591d055c4  dist/DAFTRY_V6.4.1.apk' | sha256sum -c -
+          unzip -tq dist/DAFTRY_V6.4.1.apk
+          cp dist/DAFTRY_V6.4.1.apk dist/daftry.apk
+      - name: Publish signed APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create v6.4.1 dist/DAFTRY_V6.4.1.apk dist/daftry.apk --repo troyhero101-star/Daftry-Updates --target main --title 'DAFTRY v6.4.1' --notes 'Quick journal and advances reports after last archive, excluding archived transactions and including new same-day movements. Signed build: Daftry Actions run 53016285513.' --latest
+          gh release view v6.4.1 --repo troyhero101-star/Daftry-Updates --json assets,isDraft --jq '.assets[] | [.name,.size] | @tsv'
